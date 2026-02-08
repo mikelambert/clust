@@ -79,6 +79,10 @@ impl Client {
             .header(
                 "anthropic-version",
                 self.version.to_string(),
+            )
+            .header(
+                "user-agent",
+                concat!("clust/", env!("CARGO_PKG_VERSION")),
             );
 
         if let Some(beta) = self.beta {
@@ -319,5 +323,20 @@ mod tests {
             .build();
         assert_eq!(client.api_key.value(), "api-key");
         assert_eq!(client.beta, Some(Beta::Tools2024_04_04));
+    }
+
+    #[test]
+    fn post_sets_user_agent_header() {
+        let client = Client::from_api_key(ApiKey::new("test-key"));
+        let request = client
+            .post("https://api.anthropic.com/v1/messages")
+            .build()
+            .expect("failed to build request");
+        let user_agent = request
+            .headers()
+            .get("user-agent")
+            .expect("user-agent header missing");
+        let expected = concat!("clust/", env!("CARGO_PKG_VERSION"));
+        assert_eq!(user_agent.to_str().unwrap(), expected);
     }
 }
